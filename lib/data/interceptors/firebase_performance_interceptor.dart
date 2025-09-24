@@ -33,7 +33,6 @@ class FirebasePerformanceInterceptor extends Interceptor {
         response.requestOptions.extra['firebase_metric'] as HttpMetric?;
 
     if (metric != null) {
-      print("response.statusCode: ${response.statusCode}");
       try {
         metric
           ..httpResponseCode = response.statusCode ?? 0

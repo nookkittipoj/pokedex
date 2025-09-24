@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_performance/firebase_performance.dart';
+import 'package:pokedex_clean_architecture/main.dart';
 import '../../domain/entities/pokemon.dart';
 import '../widgets/pokemon_main_info.dart';
 import '../widgets/pokemon_stats_chart.dart';
@@ -38,6 +39,12 @@ class _PokemonDetailPageState extends State<PokemonDetailPage> {
   @override
   Widget build(BuildContext context) {
     final pokemon = widget.pokemon;
+    if (pokemon == null) {
+      logger.w('PokemonDetailCard built with no pokemon selected');
+      return const Center(child: Text('No Pokémon selected'));
+    } else {
+      logger.i('PokemonDetailCard built for Pokémon: ${pokemon!.name}, ');
+    }
 
     return Scaffold(
       appBar: AppBar(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:pokedex_clean_architecture/presentation/widgets/pokeball_loader.dart';
 import 'package:pokedex_clean_architecture/presentation/widgets/pokemon_type_badges.dart';
 import '../../domain/entities/pokemon.dart';
+import 'package:pokedex_clean_architecture/main.dart';
 
 class PokemonDetailCard extends StatelessWidget {
   final Pokemon? pokemon;
@@ -12,10 +13,6 @@ class PokemonDetailCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (pokemon == null) {
-      return const Center(child: Text('No Pokémon selected'));
-    }
-
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.all(16),
@@ -29,10 +26,8 @@ class PokemonDetailCard extends StatelessWidget {
       ),
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 300),
-        transitionBuilder: (child, animation) => FadeTransition(
-          opacity: animation,
-          child: child,
-        ),
+        transitionBuilder: (child, animation) =>
+            FadeTransition(opacity: animation, child: child),
         child: isLoadingSelect == true
             ? const Center(
                 key: ValueKey('loader'),
