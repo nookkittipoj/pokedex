@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_performance/firebase_performance.dart';
-import 'package:pokedex_clean_architecture/main.dart';
 import '../../domain/entities/pokemon.dart';
 import '../widgets/pokemon_main_info.dart';
 import '../widgets/pokemon_stats_chart.dart';
+import 'package:pokedex_clean_architecture/data/services/logging_service.dart';
+import 'package:pokedex_clean_architecture/data/services/opentelemetry_service.dart';
+import 'package:opentelemetry/api.dart';
 
 class PokemonDetailPage extends StatefulWidget {
   final Pokemon pokemon;
@@ -15,49 +16,78 @@ class PokemonDetailPage extends StatefulWidget {
 }
 
 class _PokemonDetailPageState extends State<PokemonDetailPage> {
-  late Trace _trace;
+  late Span _pageSpan;
 
   @override
   void initState() {
     super.initState();
-    _startPerformanceTrace();
-  }
 
-  Future<void> _startPerformanceTrace() async {
-    _trace = FirebasePerformance.instance
-        .newTrace('screen_pokemon_detail_${widget.pokemon.name}');
-    await _trace.start();
-    _trace.setMetric('types_count', widget.pokemon.types.length);
+    // Start parent span for the whole page
+    _pageSpan = OpentelemetryService()
+        .tracer
+        .startSpan('pokemon_detail_page_${widget.pokemon.name}');
+
+    LoggingService.log(
+      'Pokemon Detail Page initState',
+      {
+        'pokemon_id': widget.pokemon.id,
+        'pokemon_name': widget.pokemon.name,
+        'types_count': widget.pokemon.types.length,
+        'screen': 'PokemonDetailPage',
+      },
+      parentSpan: _pageSpan,
+    );
   }
 
   @override
   void dispose() {
-    _trace.stop();
+    LoggingService.log(
+      'Pokemon Detail Page disposed',
+      {
+        'pokemon_id': widget.pokemon.id,
+        'pokemon_name': widget.pokemon.name,
+        'screen': 'PokemonDetailPage',
+      },
+      parentSpan: _pageSpan,
+    );
+
+    _pageSpan.end();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final pokemon = widget.pokemon;
-    if (pokemon == null) {
-      logger.w('PokemonDetailCard built with no pokemon selected');
-      return const Center(child: Text('No Pokémon selected'));
-    } else {
-      logger.i('PokemonDetailCard built for Pokémon: ${pokemon!.name}, ');
-    }
+
+    LoggingService.log(
+      'Building Pokemon Detail UI',
+      {
+        'pokemon_id': pokemon.id,
+        'pokemon_name': pokemon.name,
+        'screen': 'PokemonDetailPage',
+      },
+      parentSpan: _pageSpan,
+    );
 
     return Scaffold(
       appBar: AppBar(
         title: Text(
-            '#${pokemon.id.toString().padLeft(3, '0')} ${pokemon.name[0].toUpperCase()}${pokemon.name.substring(1)}'),
+          '#${pokemon.id.toString().padLeft(3, '0')} ${pokemon.name[0].toUpperCase()}${pokemon.name.substring(1)}',
+        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            PokemonMainInfo(pokemon: pokemon),
+            PokemonMainInfo(
+              pokemon: pokemon,
+              parentSpan: _pageSpan,
+            ),
             const SizedBox(height: 16),
-            PokemonStatsChart(stats: pokemon.stats),
+            PokemonStatsChart(
+              stats: pokemon.stats,
+              parentSpan: _pageSpan,
+            ),
           ],
         ),
       ),

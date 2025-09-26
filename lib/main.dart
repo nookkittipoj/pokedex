@@ -7,8 +7,11 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
 import 'package:logger/logger.dart';
+import 'package:opentelemetry/api.dart';
+import 'package:opentelemetry/sdk.dart';
 
 import 'package:pokedex_clean_architecture/data/interceptors/firebase_performance_interceptor.dart';
+import 'package:pokedex_clean_architecture/data/services/opentelemetry_service.dart';
 import 'package:pokedex_clean_architecture/firebase_options.dart';
 
 import 'data/datasources/pokemon_remote_data_source.dart';
@@ -34,6 +37,8 @@ Future<void> main() async {
 
   cloudLogger = GoogleCloudLoggingService();
   await cloudLogger.init();
+
+  await OpentelemetryService().init();
 
   // forward logs to Google Cloud for release mode
   Logger.addOutputListener((event) {

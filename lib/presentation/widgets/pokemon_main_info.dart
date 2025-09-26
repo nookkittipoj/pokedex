@@ -2,11 +2,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../domain/entities/pokemon.dart';
 import 'pokemon_type_badges.dart';
+import 'package:pokedex_clean_architecture/data/services/logging_service.dart';
+import 'package:opentelemetry/api.dart';
 
 class PokemonMainInfo extends StatefulWidget {
   final Pokemon pokemon;
+  final Span parentSpan;
 
-  const PokemonMainInfo({super.key, required this.pokemon});
+  const PokemonMainInfo(
+      {super.key, required this.pokemon, required this.parentSpan});
 
   @override
   State<PokemonMainInfo> createState() => _PokemonMainInfoState();
@@ -24,6 +28,12 @@ class _PokemonMainInfoState extends State<PokemonMainInfo>
   void initState() {
     super.initState();
 
+    LoggingService.log(
+      'PokemonMainInfo initState',
+      {'pokemon_id': widget.pokemon.id},
+      parentSpan: widget.parentSpan,
+    );
+
     _controller = AnimationController(
       duration: const Duration(milliseconds: 600),
       vsync: this,
@@ -36,14 +46,7 @@ class _PokemonMainInfoState extends State<PokemonMainInfo>
     });
 
     _flipTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
-      if (_showFront) {
-        _controller.forward();
-      } else {
-        _controller.reverse();
-      }
-      setState(() {
-        _showFront = !_showFront;
-      });
+      _flip();
     });
 
     _controller.value = 0;
@@ -62,8 +65,21 @@ class _PokemonMainInfoState extends State<PokemonMainInfo>
       if (url.isNotEmpty) {
         try {
           await precacheImage(NetworkImage(url), context);
+          LoggingService.log(
+            'Preloaded Pokemon image',
+            {'url': url, 'pokemon_id': widget.pokemon.id},
+            parentSpan: widget.parentSpan,
+          );
         } catch (e) {
-          // ignore errors for missing images
+          LoggingService.log(
+            'Failed to preload Pokemon image',
+            {
+              'url': url,
+              'pokemon_id': widget.pokemon.id,
+              'error': e.toString()
+            },
+            parentSpan: widget.parentSpan,
+          );
         }
       }
     }
@@ -78,25 +94,40 @@ class _PokemonMainInfoState extends State<PokemonMainInfo>
     setState(() {
       _showFront = !_showFront;
     });
+
+    LoggingService.log(
+      'Flipped Pokemon image',
+      {
+        'pokemon_id': widget.pokemon.id,
+        'showFront': _showFront,
+        'isShiny': _isShiny
+      },
+      parentSpan: widget.parentSpan,
+    );
   }
 
   void _toggleShiny() {
     setState(() {
       _isShiny = !_isShiny;
     });
+
+    LoggingService.log(
+      'Toggled Pokemon shiny',
+      {'pokemon_id': widget.pokemon.id, 'isShiny': _isShiny},
+      parentSpan: widget.parentSpan,
+    );
   }
 
   Widget _buildImage() {
     String url;
-    if (_showFront && !_isShiny) {
+    if (_showFront && !_isShiny)
       url = widget.pokemon.frontDefaultUrl;
-    } else if (_showFront && _isShiny) {
+    else if (_showFront && _isShiny)
       url = widget.pokemon.frontShinyUrl;
-    } else if (!_showFront && !_isShiny) {
+    else if (!_showFront && !_isShiny)
       url = widget.pokemon.backDefaultUrl;
-    } else {
+    else
       url = widget.pokemon.backShinyUrl;
-    }
 
     return Image.network(
       url,
@@ -111,11 +142,24 @@ class _PokemonMainInfoState extends State<PokemonMainInfo>
   void dispose() {
     _flipTimer?.cancel();
     _controller.dispose();
+
+    LoggingService.log(
+      'PokemonMainInfo disposed',
+      {'pokemon_id': widget.pokemon.id},
+      parentSpan: widget.parentSpan,
+    );
+
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    LoggingService.log(
+      'Building PokemonMainInfo UI',
+      {'pokemon_id': widget.pokemon.id},
+      parentSpan: widget.parentSpan,
+    );
+
     return Card(
       elevation: 3,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -180,7 +224,7 @@ class _PokemonMainInfoState extends State<PokemonMainInfo>
                   Text('Abilities: ${widget.pokemon.abilities.join(', ')}'),
                 ],
               ),
-            )
+            ),
           ],
         ),
       ),
