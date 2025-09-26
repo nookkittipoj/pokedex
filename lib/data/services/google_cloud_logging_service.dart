@@ -5,6 +5,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:googleapis/logging/v2.dart';
 import 'package:googleapis_auth/auth_io.dart';
 import 'package:logger/logger.dart';
+import 'package:opentelemetry/api.dart' as otel;
 
 class GoogleCloudLoggingService {
   LoggingApi? _api;
@@ -44,6 +45,12 @@ class GoogleCloudLoggingService {
     Map<String, String>? labels,
   }) async {
     if (!_initialized) return;
+
+    // final ctx = otel.Context.current;
+    // final span = otel.Span.newFromContext(ctx);
+
+    // final traceId = span.spanContext.traceId;
+    // final spanId = span.spanContext.spanId;
 
     final env = kReleaseMode ? 'prod' : 'dev';
 

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:faro/faro.dart';
 import 'package:flutter/material.dart';
 import '../../domain/entities/pokemon.dart';
 import 'pokemon_type_badges.dart';
@@ -81,6 +82,9 @@ class _PokemonMainInfoState extends State<PokemonMainInfo>
   }
 
   void _toggleShiny() {
+    Faro().pushLog(
+        'PokemonDetailCard built for Pokémon: ${widget.pokemon.name}, shiny toggled: $_isShiny',
+        level: LogLevel.info);
     setState(() {
       _isShiny = !_isShiny;
     });

@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io';
+import 'package:faro/faro.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:firebase_core/firebase_core.dart';
@@ -24,16 +26,25 @@ final logger = Logger();
 late GoogleCloudLoggingService cloudLogger;
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  print("🚀 Starting app initialization...");
 
+  WidgetsFlutterBinding.ensureInitialized();
+  print("✅ WidgetsFlutterBinding initialized");
+
+  print("🔥 Initializing Firebase...");
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  print("✅ Firebase initialized");
 
+  print("🔧 Loading environment variables...");
   await dotenv.load(fileName: '.env');
+  print("✅ Environment variables loaded");
 
+  print("☁️ Initializing Google Cloud Logger...");
   cloudLogger = GoogleCloudLoggingService();
   await cloudLogger.init();
+  print("✅ Google Cloud Logger initialized");
 
   // forward logs to Google Cloud for release mode
   Logger.addOutputListener((event) {
@@ -42,7 +53,34 @@ Future<void> main() async {
     }
   });
 
-  runApp(const ProviderScope(child: MyApp()));
+  print("✅ Logger output listener configured");
+
+  print("🌐 Setting up HTTP overrides...");
+  HttpOverrides.global = FaroHttpOverrides(HttpOverrides.current);
+  print("✅ HTTP overrides configured");
+
+  print("📊 Starting Faro initialization...");
+
+  Faro().runApp(
+    optionsConfiguration: FaroConfig(
+      appName: "pokedex",
+      appVersion: "1.0.0",
+      appEnv: "production",
+      apiKey: "71ABE3A2-449D-4824-8967-EE984CEBEE2E",
+      collectorUrl: "https://2cbb749f6281.ngrok-free.app/collect",
+      collectorHeaders: {
+        "Content-Type": "application/json",
+      },
+    ),
+    appRunner: () {
+      print("🎯 Starting Flutter app...");
+      runApp(ProviderScope(
+          child: DefaultAssetBundle(
+              bundle: FaroAssetBundle(),
+              child: const FaroUserInteractionWidget(child: MyApp()))));
+      print("✅ Flutter app started successfully");
+    },
+  );
 }
 
 class MyApp extends ConsumerWidget {
@@ -62,7 +100,7 @@ class MyApp extends ConsumerWidget {
     final getPokemonDetail = GetPokemonDetail(repository);
 
     return MaterialApp(
-      navigatorObservers: [routeObserver],
+      navigatorObservers: [routeObserver, FaroNavigationObserver()],
       debugShowCheckedModeBanner: false,
       title: 'Pokedex',
       theme: ThemeData(useMaterial3: true),

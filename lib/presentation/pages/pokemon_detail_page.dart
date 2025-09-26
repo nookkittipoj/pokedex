@@ -1,3 +1,4 @@
+import 'package:faro/faro.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_performance/firebase_performance.dart';
 import 'package:pokedex_clean_architecture/main.dart';
@@ -40,10 +41,12 @@ class _PokemonDetailPageState extends State<PokemonDetailPage> {
   Widget build(BuildContext context) {
     final pokemon = widget.pokemon;
     if (pokemon == null) {
-      logger.w('PokemonDetailCard built with no pokemon selected');
+      Faro().pushLog('PokemonDetailCard built with no pokemon selected',
+          level: LogLevel.warn);
       return const Center(child: Text('No Pokémon selected'));
     } else {
-      logger.i('PokemonDetailCard built for Pokémon: ${pokemon!.name}, ');
+      Faro().pushLog('PokemonDetailCard built for Pokémon: ${pokemon.name}, ',
+          level: LogLevel.info);
     }
 
     return Scaffold(
